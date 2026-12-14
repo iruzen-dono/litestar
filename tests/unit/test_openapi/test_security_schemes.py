@@ -165,8 +165,11 @@ def test_operation_security_overrides_global_security() -> None:
     @get("/inherits")
     def _inherits() -> None: ...
 
+    @get("/routed")
+    def _routed() -> None: ...
+
     app = Litestar(
-        route_handlers=[_public, _inherits],
+        route_handlers=[_public, _inherits, Router("/v1", route_handlers=[_routed], security=[])],
         openapi_config=OpenAPIConfig(
             title="test app",
             version="0.0.1",
@@ -186,3 +189,4 @@ def test_operation_security_overrides_global_security() -> None:
     assert schema_dict["security"] == [{"BearerToken": []}]
     assert schema_dict["paths"]["/public"]["get"]["security"] == []
     assert "security" not in schema_dict["paths"]["/inherits"]["get"]
+    assert schema_dict["paths"]["/v1/routed"]["get"]["security"] == []
