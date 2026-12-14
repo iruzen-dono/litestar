@@ -354,7 +354,7 @@ class Litestar(Router):
             response_headers=response_headers or [],
             return_dto=return_dto,
             route_handlers=list(route_handlers) if route_handlers is not None else [],
-            security=list(security or []),
+            security=list(security) if security is not None else None,
             signature_namespace=dict(signature_namespace or {}),
             signature_types=list(signature_types or []),
             state=state or State(),

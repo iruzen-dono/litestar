@@ -192,9 +192,12 @@ class AppConfig:
     subclasses of :class:`Controller <.controller.Controller>` or any function decorated by the route handler
     decorators.
     """
-    security: list[SecurityRequirement] = field(default_factory=list)
+    security: list[SecurityRequirement] | None = None
     """A list of dictionaries that will be added to the schema of all route handlers in the application. See
     :data:`SecurityRequirement <.openapi.spec.SecurityRequirement>` for details.
+
+    ``None`` means the application does not declare any, so the requirements of the OpenAPI config apply. An empty
+    list means the application explicitly opts out of them.
     """
     signature_namespace: dict[str, Any] = field(default_factory=dict)
     """A mapping of names to types for use in forward reference resolution during signature modelling."""

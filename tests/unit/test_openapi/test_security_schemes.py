@@ -154,3 +154,35 @@ def test_layered_security_declaration() -> None:
         {"controllerToken": []},
         {"handlerToken": []},
     ]
+
+
+def test_operation_security_overrides_global_security() -> None:
+    """An empty security requirement on the handler overrides the app-wide one (GH-4016)."""
+
+    @get("/public", security=[])
+    def _public() -> None: ...
+
+    @get("/inherits")
+    def _inherits() -> None: ...
+
+    app = Litestar(
+        route_handlers=[_public, _inherits],
+        openapi_config=OpenAPIConfig(
+            title="test app",
+            version="0.0.1",
+            components=Components(
+                security_schemes={
+                    "BearerToken": SecurityScheme(
+                        type="http",
+                        scheme="bearer",
+                    )
+                },
+            ),
+            security=[{"BearerToken": []}],
+        ),
+    )
+    schema_dict = app.openapi_schema.to_schema()
+
+    assert schema_dict["security"] == [{"BearerToken": []}]
+    assert schema_dict["paths"]["/public"]["get"]["security"] == []
+    assert "security" not in schema_dict["paths"]["/inherits"]["get"]

@@ -167,6 +167,18 @@ app instance itself. For example:
        ),
    )
 
+Security requirements are additive: the requirements declared on a route handler are added to the ones declared on
+its controller, router and the application. The requirements passed to
+:class:`~litestar.openapi.config.OpenAPIConfig` are the exception; they only apply to operations that do not declare
+any requirements of their own. Declaring an empty list on a route handler therefore documents that operation as not
+requiring any of the globally configured schemes:
+
+.. code-block:: python
+
+   @get("/health", security=[])
+   def health_check() -> dict[str, str]:
+       return {"status": "ok"}
+
 
 Accessing the OpenAPI schema in code
 ------------------------------------

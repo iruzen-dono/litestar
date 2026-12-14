@@ -198,7 +198,9 @@ class Router:
         self.response_cookies = narrow_response_cookies(response_cookies) if response_cookies else ()
         self.response_headers = narrow_response_headers(response_headers) if response_headers else ()
         self.return_dto = return_dto
-        self.security = list(security or [])
+        # ``None`` means the router does not declare any security requirements, which keeps the
+        # ones of the enclosing layers and the OpenAPI config in effect
+        self.security: list[SecurityRequirement] | None = list(security) if security is not None else None
         self.signature_namespace = add_types_to_signature_namespace(
             signature_types or [], dict(signature_namespace or {})
         )

@@ -332,7 +332,10 @@ class HTTPRouteHandler(BaseRouteHandler):
         self.response_description = response_description
         self.summary = summary
         self.tags = frozenset(tags) if tags else frozenset()
-        self.security = tuple(security) if security else ()
+        # ``None`` means "not declared here", so the requirements of the enclosing layers and the
+        # OpenAPI config apply. An empty tuple means the handler explicitly opted out of them,
+        # which is emitted as an empty ``security`` list on the OpenAPI operation.
+        self.security: tuple[SecurityRequirement, ...] | None = tuple(security) if security is not None else None
         self.responses = responses
         # memoized attributes, defaulted to Empty
         self._default_response_handler: Callable[[Any], Awaitable[ASGIApp]] | EmptyType = Empty
@@ -372,8 +375,12 @@ class HTTPRouteHandler(BaseRouteHandler):
             merge_opts["etag"] = merge_opts.get("etag") or other.etag
             merge_opts["response_cookies"] = (*merge_opts.get("response_cookies", ()), *other.response_cookies)
             merge_opts["response_headers"] = (*other.response_headers, *merge_opts.get("response_headers", ()))
-            merge_opts["security"] = (*other.security, *merge_opts.get("security", ()))
             merge_opts["tags"] = (*other.tags, *merge_opts.get("tags", ()))
+            # security requirements are additive across the layers, but a layer that does not
+            # declare any must not turn the operation into an explicit (empty) declaration,
+            # which would disable the ones configured on the OpenAPI config
+            if other.security is not None:
+                merge_opts["security"] = (*other.security, *(merge_opts.get("security") or ()))
 
             # these are all properties which return a safe default if the corresponding
             # config value is not set, so we only merge the router configs and determine
@@ -504,14 +511,15 @@ class HTTPRouteHandler(BaseRouteHandler):
         return self._include_in_schema if self._include_in_schema is not Empty else True
 
     @litestar_deprecated("3.0", removal_in="4.0", alternative=".security attribute")
-    def resolve_security(self) -> tuple[SecurityRequirement, ...]:
+    def resolve_security(self) -> tuple[SecurityRequirement, ...] | None:
         """Resolve the security property by starting from the route handler and moving up.
 
         Security requirements are additive, so the security requirements of the route handler are the sum of all
-        security requirements of the ownership layers.
+        security requirements of the ownership layers. ``None`` is returned when no layer declared any, in which case
+        the requirements configured on the OpenAPI config apply.
 
         Returns:
-            list[SecurityRequirement]: The resolved security property.
+            tuple[SecurityRequirement, ...] | None: The resolved security property.
         """
         return self.security
 
