@@ -6,6 +6,19 @@
 .. changelog:: 3.0.0
     :date: 2364-01-27
 
+    .. change:: OpenAPI: an empty security requirement on a route handler overrides the app wide one
+        :type: bugfix
+        :issue: 4016
+
+        A route handler, controller, router or application that declared ``security=[]`` stored an
+        empty sequence, the same value an undeclared layer has, so ``PathItemFactory`` left
+        ``security`` unset on the operation and the requirements configured on
+        :class:`~litestar.openapi.config.OpenAPIConfig` were applied to an endpoint that explicitly
+        declared it needs none. ``security`` is now ``None`` on a layer that does not declare any and
+        the passed sequence otherwise, so an explicitly empty declaration is emitted as
+        ``"security": []`` on the operation, which is how the OpenAPI specification marks an operation
+        as not requiring any of the globally declared schemes.
+
     .. change:: Channels: Redis streams backend no longer replays earlier events to new subscriptions
         :type: bugfix
         :pr: 5282
